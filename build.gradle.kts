@@ -32,7 +32,7 @@ gradlePlugin {
     plugins.create("forge-init-injector") {
         id = "xland.gradle.forge-init-injector"
         displayName = "Forge Init Injector"
-        implementationClass = "xland.gradle.forgeInitInjector.ForgeInitInjectorPlugin"
+        implementationClass = "xland.gradle.fiij.v4.ForgeInitInjectorPlugin"
         description = "Add Forge initializer to the mods that doesn't introduce Forge dependency"
     }
 }
