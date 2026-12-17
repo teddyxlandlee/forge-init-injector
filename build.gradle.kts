@@ -49,6 +49,7 @@ tasks.test {
 
 tasks.withType<KotlinCompile> {
     compilerOptions.jvmTarget.set(JvmTarget.JVM_1_8)
+    compilerOptions.freeCompilerArgs.add("-Xjvm-default=all")
 }
 
 tasks.jar {
