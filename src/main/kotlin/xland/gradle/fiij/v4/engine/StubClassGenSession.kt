@@ -46,8 +46,10 @@ internal class StubClassGenSession(
         val skeletons: List<ListenerClassSkeleton> = subscriptionsMap.skeletons
 
         val transitClassInfo = genSubscriptionTransitClass(subscriptionsMap)
-        skeletons.forEach { sk ->
-            genSkeleton(sk, transitClassInfo)
+        if (transitClassInfo != null) {
+            skeletons.forEach { sk ->
+                genSkeleton(sk, transitClassInfo)
+            }
         }
     }
 
@@ -131,12 +133,16 @@ internal class StubClassGenSession(
      *
      * Since such method names contain `$`, they will never conflict with the method name factory.
      *
+     * If there are no available targets, the transit class will not be generated and `null` is returned.
+     *
      * All entrypoints and [ConditionalHook]s will be applied to this class. In other words, for all
      * registered [InvocationFactories][InvocationFactory], their [MethodGenEnvironment.currentClass] will
      * be pointered to this stub class.
      */
-    private fun genSubscriptionTransitClass(subscriptionsMap: Collection<LifecycleEventSubscriptions>): SubscriptionTransitClassInfo =
-        newClass(Opcodes.ACC_SUPER or Opcodes.ACC_SYNTHETIC).use { session ->
+    private fun genSubscriptionTransitClass(subscriptionsMap: Collection<LifecycleEventSubscriptions>): SubscriptionTransitClassInfo? =
+        if (subscriptionsMap.all { sub -> sub.entrypoints.isEmpty() && sub.conditionalHooks.isEmpty() }) {
+            null
+        } else newClass(Opcodes.ACC_SUPER or Opcodes.ACC_SYNTHETIC).use { session ->
             val counts: MutableMap<TargetEnvironment.SetupEvents.Side, UInt> = mutableMapOf()
             subscriptionsMap.forEach { sub ->
                 var counter = 0u
@@ -240,8 +246,10 @@ internal class StubClassGenSession(
             }
 
             TargetEnvironment.SetupEvents.Side.entries.forEach { side ->
-                val hookCount = info.countBySide(side)
-                val setupEvent = setupEvents.bySide(side)
+                val hookCount: UInt = info.countBySide(side)
+                if (hookCount == 0u) return@forEach     // skip empty event listener
+
+                val setupEvent: AsmType = setupEvents.bySide(side)
 
                 val registerHook: RegisterHook = when (enqueueAttemptStrategy) {
                     ListenerClassSkeleton.EnqueueAttemptStrategy.DIRECT -> directHook
