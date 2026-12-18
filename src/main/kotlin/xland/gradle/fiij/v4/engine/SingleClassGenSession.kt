@@ -1,17 +1,12 @@
 package xland.gradle.fiij.v4.engine
 
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.Handle
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
+import org.objectweb.asm.*
 import xland.gradle.fiij.v4.Invocation
 import xland.gradle.fiij.v4.MethodGenEnvironment
 import java.io.Closeable
 import java.nio.file.Path
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.writeBytes
-
 import org.objectweb.asm.Type as AsmType
 
 internal class SingleClassGenSession(
@@ -76,6 +71,7 @@ internal class SingleClassGenSession(
             access = Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_SYNTHETIC,
         )
         visitor.visitCode()
+        visitor.insertLineNumber(65531)
         visitor.visitTypeInsn(Opcodes.NEW, CONSTANT_CALL_SITE)
         visitor.visitInsn(Opcodes.DUP)
         visitor.visitVarInsn(Opcodes.ALOAD, 3)  // MethodHandle target

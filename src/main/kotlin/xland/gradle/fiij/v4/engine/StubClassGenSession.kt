@@ -76,10 +76,15 @@ internal class StubClassGenSession(
             visitor.visitMethod(Opcodes.ACC_PUBLIC, INIT_NAME, "()V", null, null).also { constructor ->
                 constructor.visitCode()
 
+                constructor.insertLineNumber(1)
                 constructor.visitVarInsn(Opcodes.ALOAD, 0)
                 constructor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", INIT_NAME, "()V", false)
 
-                val stackSize = maxOf(1, applyConditionalHooks(session, constructor, conditionalHooks, false))
+                val stackSize = maxOf(1, applyConditionalHooks(
+                    session, constructor, conditionalHooks,
+                    isMethodStatic = false,
+                    startingLineNumber = 100,
+                ))
 
                 constructor.visitInsn(Opcodes.RETURN)
                 constructor.visitMaxs(stackSize, 1)
@@ -98,6 +103,7 @@ internal class StubClassGenSession(
         method: MethodVisitor,
         conditionalHooks: List<ConditionalHook>,
         isMethodStatic: Boolean,
+        startingLineNumber: Int,
     ): Int {
         var stackSize = 1  // for the boolean
 
@@ -108,12 +114,14 @@ internal class StubClassGenSession(
                 "predicateFactory should emit a method that returns boolean, got $predicateInvocation"
             }
             stackSize = maxOf(stackSize, predicateInvocation.stackSize)
+            method.insertLineNumber(startingLineNumber)
             session.injectInvocationTo(predicateInvocation, method, isMethodStatic)
             val skipLabel = Label()
             method.visitJumpInsn(Opcodes.IFEQ, skipLabel)
 
             val hookInvocation = hook.hookFactory.create(genEnv)
             stackSize = maxOf(stackSize, hookInvocation.stackSize)
+            method.insertLineNumber(startingLineNumber + 1)
             session.injectInvocationTo(hookInvocation, method, isMethodStatic)
             method.visitInsn(hookInvocation.popInstruction)
 
@@ -146,13 +154,17 @@ internal class StubClassGenSession(
             val counts: MutableMap<TargetEnvironment.SetupEvents.Side, UInt> = mutableMapOf()
             subscriptionsMap.forEach { sub ->
                 var counter = 0u
+                val transitLineNumber = sub.side.transitLineNumber
+
                 sub.entrypoints.forEach { entrypoint: Invocation ->
+                    val lineNumber = counter.toInt() * 10 + transitLineNumber
                     val transitMethodName = sub.side.transitMethodName(counter++)
                     session.visitor.visitMethod(
                         Opcodes.ACC_STATIC, transitMethodName,
                         "()V", null, null
                     ).also { mv ->
                         mv.visitCode()
+                        mv.insertLineNumber(lineNumber)
                         session.injectInvocationTo(entrypoint, mv, true)
                         mv.visitInsn(entrypoint.popInstruction)
                         mv.visitInsn(Opcodes.RETURN)
@@ -161,6 +173,7 @@ internal class StubClassGenSession(
                     }
                 }
                 sub.conditionalHooks.forEach { conditionalHook: ConditionalHook ->
+                    val lineNumber = counter.toInt() * 10 + transitLineNumber + 10_000
                     val transitMethodName = sub.side.transitMethodName(counter++)
                     session.visitor.visitMethod(
                         Opcodes.ACC_STATIC, transitMethodName,
@@ -172,7 +185,8 @@ internal class StubClassGenSession(
                             method = mv,
                             // We don't want to batch all conditionalHooks in one method, so we separate them
                             conditionalHooks = listOf(conditionalHook),
-                            isMethodStatic = true
+                            isMethodStatic = true,
+                            startingLineNumber = lineNumber,
                         )
 
                         mv.visitInsn(Opcodes.RETURN)
@@ -323,10 +337,7 @@ internal class StubClassGenSession(
                 val subscriberLineNumber: Int = side.subscriberLineNumber
 
                 for (x in 0u..<hookCount) {
-                    Label().also { l ->
-                        mv.visitLabel(l)
-                        mv.visitLineNumber(subscriberLineNumber + x.toInt(), l)
-                    }
+                    mv.insertLineNumber(subscriberLineNumber + x.toInt())
 
                     val targetMethodName = side.transitMethodName(x)
                     registerHook(mv, targetMethodName, setupEvent)
@@ -401,10 +412,18 @@ internal fun MethodVisitor.invokeEnqueueWork(setupEvent: AsmType) {
 private const val NO_SUCH_METHOD_ERROR = "java/lang/NoSuchMethodError"
 
 internal val TargetEnvironment.SetupEvents.Side.enqueueLineNumber: Int get() =
-    65_000 + this.ordinal * 100
+    65_000 + this.ordinal * 300
 
 internal val TargetEnvironment.SetupEvents.Side.subscriberLineNumber: Int get() =
-    2000 + this.ordinal * 100
+    2000 + this.ordinal * 300
+
+internal val TargetEnvironment.SetupEvents.Side.transitLineNumber: Int get() =
+    30_000 + this.ordinal * 3_000   // 3x_xxx for entrypoints, 4x_xxx for conditional_hooks
+
+internal fun MethodVisitor.insertLineNumber(line: Int): Unit = Label().let {
+    visitLabel(it)
+    visitLineNumber(line, it)
+}
 
 internal val Invocation.stackSize: Int get() = when (type) {
     Invocation.Type.FIELD_GETTER -> 1           // (T) -> R
