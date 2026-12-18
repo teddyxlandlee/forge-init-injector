@@ -81,7 +81,7 @@ internal sealed interface TargetEnvironment : java.io.Serializable {
         override val busType: AsmType =
             AsmType.getObjectType("net/minecraftforge/fml/common/Mod\$EventBusSubscriber\$Bus")
 
-        override val canEnqueueWork: Boolean get() = this <= F2
+        override val canEnqueueWork: Boolean get() = this > F2
 
         override val subscribeEventAnnotationType: AsmType
             get() = AsmType.getObjectType(
@@ -265,7 +265,7 @@ private data class NeoSpecImpl(val env: TargetEnvironment.Neo) : TargetEnvironme
 private inline fun <reified E : Enum<E>> enumRange(e1: E, e2: E): Collection<E> = enumRange(e1, e2, enumEntries())
 
 private fun <E : Enum<E>> enumRange(e1: E, e2: E, entries: EnumEntries<E>): Collection<E> = if (e1 <= e2) {
-    entries.subList(e1.ordinal, e2.ordinal)
+    entries.subList(e1.ordinal, e2.ordinal + 1)
 } else {
     emptyList()
 }
