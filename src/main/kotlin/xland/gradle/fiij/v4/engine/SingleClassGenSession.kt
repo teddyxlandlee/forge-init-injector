@@ -9,6 +9,7 @@ import xland.gradle.fiij.v4.Invocation
 import xland.gradle.fiij.v4.MethodGenEnvironment
 import java.io.Closeable
 import java.nio.file.Path
+import kotlin.io.path.createParentDirectories
 import kotlin.io.path.writeBytes
 
 import org.objectweb.asm.Type as AsmType
@@ -57,7 +58,7 @@ internal class SingleClassGenSession(
     override fun close() {
         if (closed) return
         val bytes = cw.toByteArray()
-        rootDir.resolve("${name}.class").writeBytes(bytes)
+        rootDir.resolve("${name}.class").createParentDirectories().writeBytes(bytes)
         closed = true
     }
 
