@@ -15,12 +15,22 @@ data class Invocation @JvmOverloads constructor(
 ): java.io.Serializable {
     init {
         val asmDescriptor = org.objectweb.asm.Type.getType(descriptor)  // implicit check first char
+
         val asmIsMethod = asmDescriptor.sort == org.objectweb.asm.Type.METHOD
         val typeIsMethod = !type.isFieldAccess
         require(asmIsMethod == typeIsMethod) {
             "" +
                     "Invocation type is $type (${if (typeIsMethod) "method" else "field"} access), but " +
                     "descriptor is $descriptor (${if (asmIsMethod) "method" else "field"} access)"
+        }
+
+        if (type == Type.CONSTRUCTOR) {
+            require("<init>" == name) {
+                "Constructor member name must be <init>, got $name"
+            }
+            require("V" == asmDescriptor.returnType.descriptor) {
+                "Constructor of $owner must return void, got $descriptor"
+            }
         }
     }
 
@@ -72,7 +82,7 @@ data class Invocation @JvmOverloads constructor(
         if (bootstrapHandle == null) {
             false
         } else {
-            visitor.visitInvokeDynamicInsn("_", descriptor, bootstrapHandle, toAsmHandle())
+            visitor.visitInvokeDynamicInsn("_", asMethodHandleType(), bootstrapHandle, toAsmHandle())
             true
         }
     } else {
@@ -82,5 +92,16 @@ data class Invocation @JvmOverloads constructor(
             visitor.visitMethodInsn(type.opcode, owner, name, descriptor, isInterface)
         }
         true
+    }
+
+    internal fun asMethodHandleType(): String = when {
+        type.isFieldAccess -> "()$descriptor"
+        type == Type.CONSTRUCTOR -> buildString {
+            append(descriptor.dropLast(1))
+            append('L')
+            append(owner)
+            append(';')
+        }
+        else -> descriptor
     }
 }

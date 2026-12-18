@@ -159,10 +159,8 @@ internal const val INIT_NAME = "<init>"
 private operator fun <V> MethodGenEnvironment.Info<V>.component1() = name
 private operator fun <V> MethodGenEnvironment.Info<V>.component2() = visitor
 
-internal val Invocation.returnType: AsmType get() = when {
-    type.isFieldAccess -> AsmType.getType(descriptor)
-    else -> AsmType.getReturnType(descriptor)
-}
+internal val Invocation.returnType: AsmType get() =
+    AsmType.getMethodType(asMethodHandleType()).returnType
 
 internal val Invocation.popInstruction: Int get() = when (returnType.size) {
     0 -> Opcodes.NOP
