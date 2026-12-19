@@ -412,7 +412,7 @@ internal fun MethodVisitor.invokeEnqueueWork(setupEvent: AsmType) {
 private const val NO_SUCH_METHOD_ERROR = "java/lang/NoSuchMethodError"
 
 internal val TargetEnvironment.SetupEvents.Side.enqueueLineNumber: Int get() =
-    65_000 + this.ordinal * 300
+    55_000 + this.ordinal * 300
 
 internal val TargetEnvironment.SetupEvents.Side.subscriberLineNumber: Int get() =
     2000 + this.ordinal * 300
