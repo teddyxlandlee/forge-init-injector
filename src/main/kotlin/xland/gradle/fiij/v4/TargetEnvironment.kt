@@ -264,11 +264,8 @@ private data class NeoSpecImpl(val env: TargetEnvironment.Neo) : TargetEnvironme
 
 private inline fun <reified E : Enum<E>> enumRange(e1: E, e2: E): Collection<E> = enumRange(e1, e2, enumEntries())
 
-private fun <E : Enum<E>> enumRange(e1: E, e2: E, entries: EnumEntries<E>): Collection<E> = if (e1 <= e2) {
-    entries.subList(e1.ordinal, e2.ordinal + 1)
-} else {
-    emptyList()
-}
+private fun <E : Enum<E>> enumRange(e1: E, e2: E, entries: EnumEntries<E>): Collection<E> =
+    entries.slice(e1.ordinal..e2.ordinal)
 
 internal fun TargetEnvironmentSpec<*>.unwrap(): TargetEnvironment = when (this) {
     is ForgeSpecImpl -> env

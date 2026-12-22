@@ -56,6 +56,7 @@ interface MethodGenEnvironment {
         interfaces: Iterable<String>? = null,
         signature: String? = null,
         classVersion: Int = org.objectweb.asm.Opcodes.V1_8,
+        sourceFileValue: String? = null,
     ): Info<ClassVisitor>
 
     fun newClass(access: Int) = newClass(access, signature = null)

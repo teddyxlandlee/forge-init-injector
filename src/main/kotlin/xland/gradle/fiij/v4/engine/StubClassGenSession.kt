@@ -23,11 +23,13 @@ internal class StubClassGenSession(
         interfaces: Iterable<String>? = null,
         signature: String? = null,
         classVersion: Int = Opcodes.V1_8,
+        sourceFileValue: String? = null,
     ): SingleClassGenSession {
         val className = "${config.stubPackage.get()}/${classNameFactory.next()}"
         val session = SingleClassGenSession(
             destination, className,
             access, superclass, interfaces, signature, classVersion,
+            sourceFileValue,
             modId = config.modId.get()
         )
 
@@ -363,9 +365,10 @@ internal class StubClassGenSession(
             superclass: String,
             interfaces: Iterable<String>?,
             signature: String?,
-            classVersion: Int
+            classVersion: Int,
+            sourceFileValue: String?,
         ): MethodGenEnvironment.Info<ClassVisitor> = this@StubClassGenSession.newClass(
-            access, superclass, interfaces, signature, classVersion
+            access, superclass, interfaces, signature, classVersion, sourceFileValue
         )
 
         override fun newMethod(

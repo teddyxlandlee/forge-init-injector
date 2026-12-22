@@ -17,6 +17,7 @@ internal class SingleClassGenSession(
     interfaces: Iterable<String>? = null,
     signature: String? = null,
     classVersion: Int = Opcodes.V1_8,
+    sourceFileValue: String? = null,
 
     private val modId: String,
 ): Closeable, MethodGenEnvironment.Info<ClassVisitor> {
@@ -29,6 +30,7 @@ internal class SingleClassGenSession(
             classVersion, access, className, signature, superclass,
             interfaces?.toList()?.toTypedArray()
         )
+        cw.visitSource(sourceFileValue ?: "stub", null)
     }
 
     private val isInterface: Boolean = (access and Opcodes.ACC_INTERFACE) != 0
